@@ -8,19 +8,34 @@
 #include <Adafruit_SSD1306.h>
 #include <Adafruit_AHTX0.h>
 
+// --------------------------------------------------------------
+// CONFIGURATION ------------------------------------------------
+
+// Commenter la ligne suivante (avec // devant) pour utiliser la température et pas l'humidité pour déclencher le ventilateur
+#define USE_HUMIDITY_SENSOR	
+
+// Configuration température
+#define TEMPERATURE_C_TARGET 26		// température "cible"
+// Le ventilateur va se déclencher quand la température dépassera TEMPERATURE_C_TARGET + TEMPERATURE_C_ALLOWED_DELTA
+// le ventilateur va s'arrêter quand la température sera en-dessous de TEMPERATURE_C_TARGET - TEMPERATURE_C_ALLOWED_DELTA
+#define TEMPERATURE_C_ALLOWED_DELTA 0.5
+
+// Configuration humidité
+#define HUMIDITY_PERCENT_TARGET 70	// humiditié "cible"
+// Le ventilateur va se déclencher quand l'humidité dépassera HUMIDITY_PERCENT_TARGET + HUMIDITY_PERCENT_ALLOWED_DELTA
+// le ventilateur va s'arrêter quand l'humidité sera en-dessous de HUMIDITY_PERCENT_TARGET - HUMIDITY_PERCENT_ALLOWED_DELTA
+#define HUMIDITY_PERCENT_ALLOWED_DELTA 5
+
+
+// CONFIGURATION ------------------------------------------------
+// --------------------------------------------------------------
+
+
 // Dimensions de l'écran OLED
 #define SCREEN_WIDTH 128 
 #define SCREEN_HEIGHT 32 
 
-#define FAN_PIN 2
-
-// Configuration température
-#define TEMPERATURE_C_TARGET 25
-#define TEMPERATURE_C_ALLOWED_DELTA 0.5
-
-// Configuration humidité
-#define HUMIDITY_PERCENT_TARGET 70
-#define HUMIDITY_PERCENT_ALLOWED_DELTA 3
+#define FAN_PIN 8
 
 // Declaration for an SSD1306 display connected to I2C (SDA, SCL pins)
 // The pins for I2C are defined by the Wire-library. 
@@ -69,16 +84,27 @@ void loop()
   dtostrf(temp.temperature, 4, 2, tmp_temperature);
   dtostrf(humidity.relative_humidity, 4, 2, tmp_humidity);
 
+  #ifdef USE_HUMIDITY_SENSOR
+  // Si humidité trop élevée
+  if(humidity.relative_humidity > HUMIDITY_PERCENT_TARGET+HUMIDITY_PERCENT_ALLOWED_DELTA)
+  #else
   // Si température trop élevée
   if(temp.temperature > TEMPERATURE_C_TARGET+TEMPERATURE_C_ALLOWED_DELTA)
+  #endif
   {
+  
     // Mise en route du ventilateur
     digitalWrite(FAN_PIN, HIGH);
     // On allume la LED de l'Arduino
     digitalWrite(LED_BUILTIN, HIGH);
   }
+  #ifdef USE_HUMIDITY_SENSOR
+  // Quand humidité à nouveau bonne
+  if(temp.temperature < HUMIDITY_PERCENT_TARGET-HUMIDITY_PERCENT_ALLOWED_DELTA)
+  #else
   // Quand température à nouveau bonne
   if(temp.temperature < TEMPERATURE_C_TARGET-TEMPERATURE_C_ALLOWED_DELTA)
+  #endif
   {
     // Arrêt du ventilateur
     digitalWrite(FAN_PIN, LOW);
